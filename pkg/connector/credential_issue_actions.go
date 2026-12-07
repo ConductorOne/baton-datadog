@@ -218,17 +218,10 @@ func issueActionResult(
 
 const (
 	issuedKeyNameDefaultPrefix = "c1"
-	// maxNamePrefixLen bounds the admin-supplied prefix, in Unicode code points.
+	// Code points. StringRules.MaxLen counts bytes, so the field sets no MaxLen.
 	maxNamePrefixLen = 64
-	// namePrefixPattern is an advisory pattern that accepts a superset of what
-	// validNamePrefix accepts. It uses only \xHH escapes, so Go (RE2/POSIX) and
-	// ECMAScript consumers both compile it. It is a negated class that excludes
-	// ASCII and Latin-1 non-letters; every code point from U+00C0 up, and the
-	// letters U+00AA, U+00B5 and U+00BA, pass as a possible letter, mark or digit.
-	// The first character also excludes digits, "_" and "-". The length bound is
-	// in code points (ECMAScript needs the u or v flag to count that way), which
-	// is why the schema sets no MaxLen (it counts bytes).
-	// validNamePrefix, called by actionKeyName, enforces.
+	// Wider than validNamePrefix, which is the check. \xHH only, so Go and
+	// ECMAScript both compile it.
 	namePrefixPattern = `^[^\x00-\x40\x5B-\x60\x7B-\xA9\xAB-\xB4\xB6-\xB9\xBB-\xBF][^\x00-\x2C\x2E\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\xA9\xAB-\xB4\xB6-\xB9\xBB-\xBF]{0,63}$`
 )
 
@@ -250,9 +243,7 @@ func namePrefixField() *configv1.Field {
 	}.Build()
 }
 
-// validNamePrefix reports whether s is 1 to maxNamePrefixLen code points: a
-// letter, then letters, combining marks, digits, _ or -. There is no Unicode
-// normalization, so the prefix is used as given.
+// validNamePrefix does not normalize s. The prefix is used as given.
 func validNamePrefix(s string) bool {
 	if n := utf8.RuneCountInString(s); n < 1 || n > maxNamePrefixLen {
 		return false
@@ -293,10 +284,7 @@ func actionKeyName(args *structpb.Struct) (string, error) {
 	return newIssuedKeyName(prefix)
 }
 
-// newIssuedKeyName names a key the issuer actions mint: <prefix>-<KSUID>, e.g.
-// c1-0ujsswThIGTUYm2K8FjOOfXtY1K. Every call gets a fresh name, which avoids name
-// collisions; the issuer has no duplicate guard of its own and relies on C1
-// dispatching the action once.
+// newIssuedKeyName returns prefix-KSUID. Each call gets a new id.
 func newIssuedKeyName(prefix string) (string, error) {
 	id, err := newKSUID()
 	if err != nil {
@@ -305,6 +293,5 @@ func newIssuedKeyName(prefix string) (string, error) {
 	return prefix + "-" + id.String(), nil
 }
 
-// newKSUID is ksuid.NewRandom, a variable so tests can inject a failure.
-// ksuid.New would panic if the system random source failed.
+// newKSUID is replaceable in tests. ksuid.New panics when randomness fails.
 var newKSUID = ksuid.NewRandom
