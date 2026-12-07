@@ -220,8 +220,7 @@ const (
 	issuedKeyNameDefaultPrefix = "c1"
 	// Code points. StringRules.MaxLen counts bytes, so the field sets no MaxLen.
 	maxNamePrefixLen = 64
-	// Wider than validNamePrefix, which is the check. \xHH only, so Go and
-	// ECMAScript both compile it.
+	// Advisory only. validNamePrefix is the check. \xHH so Go and ECMAScript compile it.
 	namePrefixPattern = `^[^\x00-\x40\x5B-\x60\x7B-\xA9\xAB-\xB4\xB6-\xB9\xBB-\xBF][^\x00-\x2C\x2E\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\xA9\xAB-\xB4\xB6-\xB9\xBB-\xBF]{0,63}$`
 )
 
