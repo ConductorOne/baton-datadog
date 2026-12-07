@@ -51,7 +51,7 @@ Connector actions are custom capabilities that extend C1 automations with app-sp
 | issue_organization_api_key | `name_prefix` (string, optional) | Creates a Datadog organization API key and returns it as Multipass API key JSON. Registered only when **Sync secrets** and **Allow organization API key deletion** are both enabled. |
 | issue_service_account_application_key | `service_account_id` (user resource, required), `scopes` (list of strings, optional), `name_prefix` (string, optional) | Creates an application key for a Datadog service account and returns it as Multipass API key JSON. Leave Scopes empty for a key with the service account's permissions. A list limits the key to those scopes. Registered only when **Sync secrets** and **Sync service account application keys** are both enabled. |
 
-Both actions take an optional **Key name prefix** (`name_prefix`). Use 1 to 64 characters: a letter first, then letters, digits, `_`, or `-`. Leave it blank to use `c1`. A unique id is added, so the key name looks like `c1-0ujsswThIGTUYm2K8FjOOfXtY1K`.
+Both actions take an optional **Key name prefix** (`name_prefix`). Use 1 to 64 characters: a letter first (any script), then letters, combining marks, digits, `_`, or `-`. Leave it blank to use `c1`. A unique id is added, so the key name looks like `c1-0ujsswThIGTUYm2K8FjOOfXtY1K`.
 
 ## Gather Datadog credentials
 
