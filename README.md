@@ -1,7 +1,7 @@
 # `baton-datadog` [![Go Reference](https://pkg.go.dev/badge/github.com/conductorone/baton-datadog.svg)](https://pkg.go.dev/github.com/conductorone/baton-datadog) ![main ci](https://github.com/conductorone/baton-datadog/actions/workflows/ci.yaml/badge.svg) ![verify](https://github.com/conductorone/baton-datadog/actions/workflows/verify.yaml/badge.svg)
 
 `baton-datadog` is a connector for Datadog built using the [Baton SDK](https://github.com/conductorone/baton-sdk). It communicates with the Datadog API to sync data about users, teams and roles in Datadog organization.
-Check out [Baton](https://github.com/conductorone/baton) to learn more about the project in general.
+Check out [Baton](https://github.com/conductorone/baton-sdk) to learn more about the project in general.
 
 # Getting Started
 
@@ -27,13 +27,12 @@ baton resources
 
 ```
 docker run --rm -v $(pwd):/out -e BATON_API_KEY=datadogApiKey BATON_APP_KEY=datadogAppKey BATON_SITE=datadogSite public.ecr.aws/conductorone/baton-datadog:latest -f "/out/sync.c1z"
-docker run --rm -v $(pwd):/out ghcr.io/conductorone/baton:latest -f "/out/sync.c1z" resources
 ```
 
 ## source
 
 ```
-go install github.com/conductorone/baton/cmd/baton@main
+git clone --depth 1 https://github.com/ConductorOne/baton-sdk && (cd baton-sdk && go install ./cmd/baton)
 go install github.com/conductorone/baton-datadog/cmd/baton-datadog@main
 
 BATON_API_KEY=datadogApiKey BATON_APP_KEY=datadogAppKey BATON_SITE=datadogSite baton-datadog
