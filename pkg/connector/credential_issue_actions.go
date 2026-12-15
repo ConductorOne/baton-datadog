@@ -220,7 +220,11 @@ const (
 	issuedKeyNameDefaultPrefix = "c1"
 	// Code points. StringRules.MaxLen counts bytes, so the field sets no MaxLen.
 	maxNamePrefixLen = 64
-	// Advisory only. validNamePrefix is the check. \xHH so Go and ECMAScript compile it.
+	// 256-byte application key name limit minus "-" and the 27-character KSUID.
+	maxNamePrefixBytes = 256 - 1 - 27
+	// Advisory only: it accepts some values that validNamePrefix rejects, so an
+	// offering can save a prefix that fails at issuance. validNamePrefix is the
+	// check. \xHH so Go and ECMAScript compile it.
 	namePrefixPattern = `^[^\x00-\x40\x5B-\x60\x7B-\xA9\xAB-\xB4\xB6-\xB9\xBB-\xBF][^\x00-\x2C\x2E\x2F\x3A-\x40\x5B-\x5E\x60\x7B-\xA9\xAB-\xB4\xB6-\xB9\xBB-\xBF]{0,63}$`
 )
 
@@ -244,7 +248,7 @@ func namePrefixField() *configv1.Field {
 
 // validNamePrefix does not normalize s. The prefix is used as given.
 func validNamePrefix(s string) bool {
-	if n := utf8.RuneCountInString(s); n < 1 || n > maxNamePrefixLen {
+	if n := utf8.RuneCountInString(s); n < 1 || n > maxNamePrefixLen || len(s) > maxNamePrefixBytes {
 		return false
 	}
 	for i, r := range s {
@@ -278,19 +282,17 @@ func actionKeyName(args *structpb.Struct) (string, error) {
 	}
 	if !validNamePrefix(prefix) {
 		return "", status.Errorf(codes.InvalidArgument,
-			"baton-datadog: %s must be 1 to %d characters: a letter, then letters, combining marks, digits, _ or -", actionArgNamePrefix, maxNamePrefixLen)
+			"baton-datadog: %s must be 1 to %d characters and at most %d bytes: a letter, then letters, combining marks, digits, _ or -",
+			actionArgNamePrefix, maxNamePrefixLen, maxNamePrefixBytes)
 	}
 	return newIssuedKeyName(prefix)
 }
 
 // newIssuedKeyName returns prefix-KSUID. Each call gets a new id.
 func newIssuedKeyName(prefix string) (string, error) {
-	id, err := newKSUID()
+	id, err := ksuid.NewRandom()
 	if err != nil {
 		return "", status.Errorf(codes.Internal, "baton-datadog: generate key name: %v", err)
 	}
 	return prefix + "-" + id.String(), nil
 }
-
-// newKSUID is replaceable in tests. ksuid.New panics when randomness fails.
-var newKSUID = ksuid.NewRandom

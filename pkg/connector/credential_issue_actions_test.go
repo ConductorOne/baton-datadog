@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -319,4 +321,35 @@ func TestNewIssuedKeyName(t *testing.T) {
 	again, err := newIssuedKeyName(issuedKeyNameDefaultPrefix)
 	require.NoError(t, err)
 	require.NotEqual(t, name, again, "unique per call")
+}
+
+func TestActionKeyName(t *testing.T) {
+	for name, tc := range map[string]struct {
+		value  *structpb.Value
+		prefix string
+		code   codes.Code
+	}{
+		"omitted":        {prefix: "c1"},
+		"null":           {value: structpb.NewNullValue(), prefix: "c1"},
+		"blank":          {value: structpb.NewStringValue("  "), prefix: "c1"},
+		"custom":         {value: structpb.NewStringValue("team_a"), prefix: "team_a"},
+		"number":         {value: structpb.NewNumberValue(1), code: codes.InvalidArgument},
+		"digit first":    {value: structpb.NewStringValue("1abc"), code: codes.InvalidArgument},
+		"too long":       {value: structpb.NewStringValue(strings.Repeat("a", 65)), code: codes.InvalidArgument},
+		"too many bytes": {value: structpb.NewStringValue(strings.Repeat("\U00020000", 64)), code: codes.InvalidArgument},
+	} {
+		t.Run(name, func(t *testing.T) {
+			args := &structpb.Struct{Fields: map[string]*structpb.Value{}}
+			if tc.value != nil {
+				args.Fields[actionArgNamePrefix] = tc.value
+			}
+			got, err := actionKeyName(args)
+			if tc.code != codes.OK {
+				require.Equal(t, tc.code, status.Code(err))
+				return
+			}
+			require.NoError(t, err)
+			require.Regexp(t, `^`+regexp.QuoteMeta(tc.prefix)+`-[0-9A-Za-z]{27}$`, got)
+		})
+	}
 }
